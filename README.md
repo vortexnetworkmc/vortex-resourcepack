@@ -38,19 +38,17 @@ Star Cactus, Sunroot, Glow Bamboo, Ember Wart, Void Chorus):
 - `tools/PackGen.java` made them from the vanilla 26.x art: `java tools/PackGen.java <vanilla assets/minecraft> .`
   (it refuses to overwrite an item definition that already exists).
 
-The ore art comes from `tools/OrePackGen.js`, which reads no vanilla art (`node tools/OrePackGen.js . [preview.png [old pack
-root] [vanilla assets/minecraft]]`; the last two only feed the preview):
+The ore blocks (`textures/block/ore`, live and depleted) keep their original art. The ore drop icons
+(`textures/item/ore`) come from `tools/OrePackGen.js`, which reads no vanilla art (`node tools/OrePackGen.js . [preview.png
+[older pack root ...]]`; the older roots only feed the before / after preview):
 
-- Each ore sits in the rock of its dungeon zone, drawn at 16x16 like vanilla: Amethyst crystal clusters in deepslate, Topaz
-  nuggets in tuff, Jade patches in calcite, Sapphire in icy deepslate, Ruby crystals in blackstone, Onyx nodules in andesite,
-  Moonstone pebbles in dark slate, Sunstone embers in basalt, Voidstone cracks in obsidian, Starfall crystals in a starry
-  night rock. Clusters are drawn as masks and shaded from the top-left, each casting a shadow into the rock.
-- Tiers 7-10 (Moonstone, Sunstone, Voidstone, Starfall) also glow: their model is a cube plus a shell a hair outside it
-  holding only the ore pixels (`<ore>_glow.png`, `light_emission` 15, animated: a drifting sheen, flickering embers, a
-  pulse along the cracks, twinkling stars). Their drops animate too.
-- Depleted nodes are the same rock with the clusters dug out. The drops are drawn to match their names (an amethyst
-  cluster on rock, a raw topaz nugget, a jade chunk, cut sapphire and ruby, an onyx slab, a moonstone cabochon, sunstone,
-  a void shard, a star fragment).
+- The icons are drawn to match their names (an amethyst cluster on rock, a raw topaz nugget, a jade chunk, a cut sapphire
+  and ruby, a polished onyx slab, a moonstone cabochon, sunstone, a void shard, a star fragment) on hue-shifted 8-tone
+  palettes: an outline lighter on the lit side, light bouncing back inside the shadow side, highlights and sparkles.
+- Richness rises with the tier: rough Amethyst / Topaz / Jade; Sapphire and Ruby brilliant-cut (table, star and girdle
+  facets, light leaving through the far facets) and a polished banded Onyx, each with a sparkle; Moonstone, Sunstone,
+  Voidstone and Starfall animate (`.png.mcmeta`, interpolated): a slow glint sweeping across, their own light (a blue
+  sheen, glitter, a pulsing crack, a breathing core) and twinkling sparkles.
 
 Rebuild the zip after changing art:
 
