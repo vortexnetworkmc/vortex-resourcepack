@@ -48,7 +48,7 @@ function draw(T, quads, cam) {
          continue;
       }
 
-      const b = q.emissive ? 1 : cam.light(q.n);
+      const b = q.emissive ? 1 : cam.light(q.n) * (q.light === undefined ? 1 : q.light);
       const sp = q.p.map(p0 => {
          const p = M4.ap(cam.view, p0);
          return cam.persp ? [cam.cx * S + cam.f * S * p[0] / -p[2], cam.cy * S - cam.f * S * p[1] / -p[2], 1 / -p[2]] :
