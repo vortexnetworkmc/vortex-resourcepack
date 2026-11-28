@@ -559,4 +559,179 @@ function preview(built, out) {
    fs.writeFileSync(out, img.png());
 }
 
-module.exports = {preview, itemQuads, playerQuads, displayM, MODEL, Target, draw, blit, Image, LIGHT_GUI, LIGHT_WORLD, frameOrtho, lookAt};
+// ---- models from the pack files (the written JSON + PNG, or an older copy of them) ---------------------------------------
+
+function decodePng(buf) {
+   let pos = 8, w = 0, h = 0, type = 0;
+   const idat = [];
+   while (pos < buf.length) {
+      const len = buf.readUInt32BE(pos), t = buf.toString('ascii', pos + 4, pos + 8);
+      const d = buf.subarray(pos + 8, pos + 8 + len);
+      if (t === 'IHDR') {
+         w = d.readUInt32BE(0);
+         h = d.readUInt32BE(4);
+         type = d[9];
+         if (d[8] !== 8 || (type !== 6 && type !== 2)) {
+            throw new Error('png ' + d[8] + '/' + type);
+         }
+      } else if (t === 'IDAT') {
+         idat.push(d);
+      }
+
+      pos += 12 + len;
+   }
+
+   const bpp = type === 6 ? 4 : 3, stride = w * bpp;
+   const raw = require('zlib').inflateSync(Buffer.concat(idat));
+   const out = new Uint8Array(w * h * 4);
+   let prev = new Uint8Array(stride), cur = new Uint8Array(stride);
+   for (let y = 0; y < h; y++) {
+      const ft = raw[y * (stride + 1)];
+      for (let i = 0; i < stride; i++) {
+         const a = i >= bpp ? cur[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+         let v = raw[y * (stride + 1) + 1 + i];
+         if (ft === 1) {
+            v += a;
+         } else if (ft === 2) {
+            v += b;
+         } else if (ft === 3) {
+            v += (a + b) >> 1;
+         } else if (ft === 4) {
+            const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+            v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+         }
+
+         cur[i] = v & 255;
+      }
+
+      for (let x = 0; x < w; x++) {
+         out.set([cur[x * bpp], cur[x * bpp + 1], cur[x * bpp + 2], bpp === 4 ? cur[x * bpp + 3] : 255], (y * w + x) * 4);
+      }
+
+      [prev, cur] = [cur, prev];
+   }
+
+   return {w, h, data: out};
+}
+
+/** A vortex:item/set model read from a pack root: elements, face UVs and frame 0..n of its texture, as itemQuads wants. */
+function loadModel(root, id) {
+   const j = JSON.parse(fs.readFileSync(path.join(root, 'assets/vortex/models/item/set', id + '.json'), 'utf8'));
+   const png = decodePng(fs.readFileSync(path.join(root, 'assets/vortex/textures/item/set', id + '.png')));
+   const F = png.w, N = png.h / png.w;
+   const els = j.elements.map(e => ({from: e.from, to: e.to, glow: e.light_emission || 0,
+      rot: e.rotation ? {axis: e.rotation.axis, angle: e.rotation.angle, origin: e.rotation.origin} : null}));
+   const faces = [];
+   j.elements.forEach((e, k) => {
+      for (const [dir, fc] of Object.entries(e.faces)) {
+         const [u0, v0, u1, v1] = fc.uv.map(u => u / 16 * F);
+         faces.push({k, dir, gm: faceGeom(els[k], dir), x: u0, y: v0, w: u1 - u0, h: v1 - v0});
+      }
+   });
+   return {id, els, lay: {F, faces}, tex: {F, N, data: png.data}, display: j.display, json: j};
+}
+
+// ---- the tool sheet: icon, three-quarter views, edge-on (new and before), in hand -------------------------------------
+
+function toolSheet(built, out, beforeRoot) {
+   const TOOLS = ['sword', 'pickaxe', 'axe'];
+   const T0 = 168, GAP = 8, PAD = 24;
+   const cols = [
+      {key: 'gui', label: 'INVENTORY'},
+      {key: 'q1', label: 'THREE-QUARTER'},
+      {key: 'q2', label: 'FROM BEHIND'},
+      {key: 'edge', label: 'EDGE-ON (NEW)'},
+      {key: 'top', label: 'FROM ABOVE THE EDGE'},
+   ];
+   if (beforeRoot) {
+      cols.push({key: 'old', label: 'EDGE-ON (BEFORE)'});
+   }
+
+   const gridW = cols.length * (T0 + GAP);
+   const handW = 1800 - PAD * 2 - gridW - 16;
+   const panelH = 52 + 3 * (T0 + GAP) + 6;
+   const W = 1800, H = 64 + 2 * panelH + 8;
+   const img = new Image(W, H, [13, 12, 20]);
+   img.rainbowText('RAINBOW', PAD, 20, 4, 0);
+   let tx = img.text(' AND ', PAD + 7 * 24, 20, 4, [235, 230, 245]);
+   tx = img.text('VORTEX', tx, 20, 4, [176, 110, 255]);
+   img.text(' TOOLS - THICKER, STEPPED CROSS-SECTION (DEPTH 0.8-1 PX BEFORE, NOW 1.4 / 2.4 / 2.8 PX)', tx, 28, 2, [170, 165, 190]);
+   const sets = [
+      {key: 'rainbow', base: [24, 22, 36], card: [34, 31, 50], accent: [255, 214, 255], fr: 9},
+      {key: 'vortex', base: [16, 12, 22], card: [24, 19, 32], accent: [150, 70, 255], fr: 4},
+   ];
+   sets.forEach((st, si) => {
+      const y0 = 64 + si * panelH;
+      img.fill(0, y0, W, panelH - 6, st.base);
+      if (st.key === 'rainbow') {
+         img.rainbowText('RAINBOW', PAD, y0 + 14, 3, 0.1);
+      } else {
+         img.text('VORTEX', PAD, y0 + 14, 3, [190, 130, 255]);
+      }
+
+      cols.forEach((c, ci) => img.text(c.label, PAD + ci * (T0 + GAP) + 2, y0 + 40, 1, c.key === 'old' ? [130, 125, 145] : [205, 200, 225]));
+      TOOLS.forEach((pc, r) => {
+         const m = built.models[st.key + '_' + pc];
+         const y = y0 + 52 + r * (T0 + GAP);
+         cols.forEach((c, ci) => {
+            const x = PAD + ci * (T0 + GAP);
+            img.card(x, y, T0, T0, c.key === 'old' ? [22, 20, 28] : st.card, st.accent, c.key === 'old' ? 0.08 : 0.25);
+            const T = new Target(T0, T0, 3);
+            let quads, cam;
+            if (c.key === 'gui') {
+               slot(img, x + 16, y + 16, T0 - 32);
+               quads = itemQuads(m, M4.chain(displayM(m.display.gui, false), MODEL), st.fr);
+               cam = {view: M4.id(), scale: T0 - 38, cx: T0 / 2, cy: T0 / 2, light: LIGHT_GUI};
+            } else {
+               const rot = {q1: M4.chain(M4.Rx(14), M4.Ry(48), M4.Rz(-45)), q2: M4.chain(M4.Rx(-16), M4.Ry(-132), M4.Rz(-45)),
+                  edge: M4.chain(M4.Rz(-45), M4.Ry(90)), top: M4.chain(M4.Rx(40), M4.Rz(-45), M4.Ry(80)),
+                  old: M4.chain(M4.Rz(-45), M4.Ry(90))}[c.key];
+               const mm = c.key === 'old' ? loadModel(beforeRoot, st.key + '_' + pc) : m;
+               quads = itemQuads(mm, M4.chain(rot, MODEL), st.fr + ci * 2);
+               // edge-on views share the new model's framing so before / after are to scale
+               const ref = c.key === 'old' || c.key === 'edge' ? itemQuads(m, M4.chain(M4.Rz(-45), M4.Ry(90), MODEL), 0) : quads;
+               cam = frameOrtho(ref, M4.id(), T0, T0, 14, LIGHT_GUI);
+               if (c.key === 'old' || c.key === 'edge') {
+                  const q2 = itemQuads(m, M4.chain(M4.Rz(-45), MODEL), 0);
+                  const c2 = frameOrtho(q2, M4.id(), T0, T0, 14, LIGHT_GUI);
+                  cam = {...cam, scale: c2.scale, view: M4.chain(M4.T(cam.view[3], cam.view[7], 0), M4.id())};
+               }
+            }
+
+            draw(T, quads, cam);
+            blit(img, T, x, y);
+         });
+      });
+
+      // in hand: the player seen from the side holding the sword (right) and the axe (left); first person with the pickaxe
+      const hx = PAD + gridW + 8, hy = y0 + 52, hh = 3 * (T0 + GAP) - GAP;
+      const pw = Math.floor(handW * 0.42);
+      img.text('THIRD PERSON', hx + 2, y0 + 40, 1, [205, 200, 225]);
+      img.card(hx, hy, pw, hh, st.card, st.accent, 0.3);
+      const Tp = new Target(pw, hh, 2);
+      const qp = playerQuads(built.worn[st.key], {right: built.models[st.key + '_sword'], left: built.models[st.key + '_axe']}, st.fr);
+      draw(Tp, qp, frameOrtho(qp, lookAt([-3.6, 1.6, 2.6], [0, 0.98, 0.3]), pw, hh - 10, 10, LIGHT_WORLD));
+      blit(img, Tp, hx, hy);
+      const fx = hx + pw + GAP, fw = handW - pw - GAP, fh = Math.floor((hh - GAP) / 2);
+      img.text('FIRST PERSON (FOV 70)', fx + 2, y0 + 40, 1, [205, 200, 225]);
+      ['pickaxe', 'sword'].forEach((pc, k) => {
+         const fy = hy + k * (fh + GAP);
+         for (let yy = 0; yy < fh; yy++) {
+            const t = yy / fh;
+            img.fill(fx, fy + yy, fw, 1, st.key === 'rainbow' ? [120 - 40 * t, 160 - 50 * t, 210 - 40 * t] : [40 - 20 * t, 26 - 14 * t, 60 - 30 * t]);
+         }
+
+         const m = built.models[st.key + '_' + pc];
+         const T = new Target(fw, fh, 2);
+         const q = itemQuads(m, M4.chain(M4.T(0.56, -0.52, -0.72), displayM(m.display.firstperson_righthand, false), MODEL), st.fr);
+         draw(T, q, {view: M4.id(), persp: true, f: (fh / 2) / Math.tan(35 * Math.PI / 180), cx: fw / 2, cy: fh / 2, light: LIGHT_WORLD});
+         blit(img, T, fx, fy);
+         img.fill(fx + fw / 2 - 5, fy + fh / 2, 11, 1, [240, 240, 240]);
+         img.fill(fx + fw / 2, fy + fh / 2 - 5, 1, 11, [240, 240, 240]);
+      });
+   });
+   fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true});
+   fs.writeFileSync(out, img.png());
+}
+
+module.exports = {preview, toolSheet, loadModel, itemQuads, playerQuads, displayM, MODEL, Target, draw, blit, Image, LIGHT_GUI, LIGHT_WORLD, frameOrtho, lookAt};

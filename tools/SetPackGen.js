@@ -23,7 +23,7 @@
  * and, with a second argument, a preview sheet (every model from three angles, the worn sets on a player holding the
  * tools with the pack's third-person transforms, a first-person view, the hotbar at GUI scale 3).
  *
- *     node tools/SetPackGen.js <pack root> [preview.png]
+ *     node tools/SetPackGen.js <pack root> [preview.png [tools.png [older pack root]]]
  */
 const fs = require('fs');
 const path = require('path');
@@ -481,35 +481,55 @@ const SETS = {rainbow: RB, vortex: VX};
 const Z = 8;
 const g = (n) => ({glow: n});
 
+// The tools have a stepped cross-section so they read as solid from the side: an outer slab, an inset inner slab twice as
+// deep, and (sword) a core / fuller deeper still; edges are thinner than the slab they run along, gems and the vortex eye
+// stand proud of everything, shards are as deep as they are wide.
+
+/**
+ * A stepped blade standing on x = 8: per segment [y0, y1, width] an outer slab dOut deep and an inner slab inset from
+ * both sides dIn deep, and a diamond point (outer and inner) on the last segment's top.
+ */
+function blade(segs, inset, dOut, dIn, mat, tipMat) {
+   const e = [];
+   for (const [y0, y1, w] of segs) {
+      e.push(C([8, (y0 + y1) / 2, Z], [w, y1 - y0, dOut], mat));
+      e.push(C([8, (y0 + y1) / 2, Z], [w - 2 * inset, y1 - y0, dIn], mat));
+   }
+
+   const [, yt, wt] = segs[segs.length - 1];
+   const wi = wt - 2 * inset;
+   e.push(C([8, yt, Z], [wt / Math.SQRT2, wt / Math.SQRT2, dOut - 0.02], tipMat, {r: ['z', 45], tip: [8, yt + wt / 2, Z]}));
+   e.push(C([8, yt, Z], [wi / Math.SQRT2, wi / Math.SQRT2, dIn - 0.02], tipMat, {r: ['z', 45], tip: [8, yt + wt / 2, Z]}));
+   return e;
+}
+
 function rainbowSword() {
    const e = [];
    // pommel: a crystal under a white-gold cap
-   e.push(C([8, -3.3, Z], [1.9, 1.9, 1.9], 'gem', {r: ['z', 45], glow: 14}));
-   e.push(C([8, -1.9, Z], [2.6, 1.0, 2.6], 'plat'));
-   e.push(C([8, 1.2, Z], [1.6, 5.2, 1.6], 'wrap'));                   // grip y -1.4..3.8
-   e.push(C([8, 4.2, Z], [2.4, 0.8, 2.4], 'plat'));
-   // guard: white-gold bar, a gem, crystal wings rising outwards
-   e.push(C([8, 5.4, Z], [4.2, 1.8, 2.2], 'plat'));                   // 4.5..6.3
-   e.push(C([8, 5.4, Z], [1.6, 1.6, 2.5], 'gem', {r: ['z', 45], glow: 15}));
-   const wing = [arm(2.3, 4.85, 6.3, 6.05, 7.4, 8.6, -22.5, [6.3, 5.45, Z], 'prism'),
-      ...crystal([2.55, 7.25, Z], 1.25, 1.1, 1.05, 22.5, 'prism', {ends: [1], glow: 6})];
+   e.push(C([8, -3.3, Z], [1.9, 1.9, 2.4], 'gem', {r: ['z', 45], glow: 14}));
+   e.push(C([8, -1.9, Z], [2.8, 1.0, 2.8], 'plat'));
+   e.push(C([8, 1.2, Z], [1.9, 5.2, 1.9], 'wrap'));                   // grip y -1.4..3.8
+   e.push(C([8, 4.2, Z], [2.7, 0.8, 2.7], 'plat'));
+   // guard: a white-gold bar stepped to a raised centre, a gem, crystal wings rising outwards
+   e.push(C([8, 5.4, Z], [4.2, 1.8, 3.0], 'plat'));                   // 4.5..6.3
+   e.push(C([8, 5.4, Z], [2.6, 2.2, 3.6], 'plat'));
+   e.push(C([8, 5.4, Z], [1.6, 1.6, 4.1], 'gem', {r: ['z', 45], glow: 15}));
+   const wing = [arm(2.3, 4.85, 6.3, 6.05, 7.0, 9.0, -22.5, [6.3, 5.45, Z], 'prism'),
+      ...crystal([2.55, 7.25, Z], 1.25, 1.1, 1.9, 22.5, 'prism', {ends: [1], glow: 6})];
    e.push(...wing, ...mirror(wing));
-   // blade: a crystal slab stepping in to a diamond point, a raised glowing spine, glowing edges
-   e.push(C([8, 11.15, Z], [4.2, 9.7, 0.8], 'prism'));                // 6.3..16
-   e.push(C([8, 18.2, Z], [3.6, 4.4, 0.8], 'prism'));                 // 16..20.4
-   e.push(C([8, 21.4, Z], [2.8, 2.0, 0.8], 'prism'));                 // 20.4..22.4
-   e.push(C([8, 22.4, Z], [1.98, 1.98, 0.78], 'prism', {r: ['z', 45]}));
-   e.push(C([8, 14.0, Z], [1.3, 15.4, 1.3], 'core', {glow: 11}));    // 6.3..21.7
-   e.push(C([8, 21.7, Z], [0.92, 0.92, 1.28], 'core', {r: ['z', 45], glow: 11}));
-   const edge = [B([5.6, 6.6, 7.75], [5.95, 15.8, 8.25], 'edge', g(13)), B([5.9, 16.2, 7.75], [6.25, 20.2, 8.25], 'edge', g(13))];
+   // blade: crystal slabs stepping in to a diamond point, a raised glowing spine, glowing edges
+   e.push(...blade([[6.3, 16, 4.2], [16, 20.4, 3.6], [20.4, 22.4, 2.8]], 0.7, 1.4, 2.2, 'prism', 'prism'));
+   e.push(C([8, 14.0, Z], [1.3, 15.4, 2.8], 'core', {glow: 11}));    // 6.3..21.7
+   e.push(C([8, 21.7, Z], [0.92, 0.92, 2.76], 'core', {r: ['z', 45], glow: 11}));
+   const edge = [B([5.6, 6.6, 7.55], [5.95, 15.8, 8.45], 'edge', g(13)), B([5.9, 16.2, 7.55], [6.25, 20.2, 8.45], 'edge', g(13))];
    e.push(...edge, ...mirror(edge));
    // gems set in the spine
-   e.push(C([8, 8.3, Z], [1.7, 1.7, 1.6], 'gem', {r: ['z', 45], glow: 15}));
-   e.push(C([8, 12.2, Z], [1.1, 1.1, 1.55], 'gem', {r: ['z', 45], glow: 15, hue: 0.33}));
-   e.push(C([8, 15.8, Z], [1.1, 1.1, 1.55], 'gem', {r: ['z', 45], glow: 15, hue: 0.66}));
-   // two shards floating beside the blade
-   e.push(...crystal([3.2, 17.8, Z], 1.15, 2.0, 1.0, 22.5, 'prism', {glow: 9, hue: 0.2}));
-   e.push(...crystal([12.9, 13.4, Z], 1.0, 1.6, 0.9, -22.5, 'prism', {glow: 9, hue: 0.6}));
+   e.push(C([8, 8.3, Z], [1.7, 1.7, 3.3], 'gem', {r: ['z', 45], glow: 15}));
+   e.push(C([8, 12.2, Z], [1.1, 1.1, 3.24], 'gem', {r: ['z', 45], glow: 15, hue: 0.33}));
+   e.push(C([8, 15.8, Z], [1.1, 1.1, 3.24], 'gem', {r: ['z', 45], glow: 15, hue: 0.66}));
+   // two shards floating beside the blade, one drifting in front of it
+   e.push(...crystal([3.2, 17.8, Z], 1.15, 2.0, 1.15, 22.5, 'prism', {glow: 9, hue: 0.2}));
+   e.push(...crystal([12.9, 13.4, Z + 1.2], 1.0, 1.6, 1.0, -22.5, 'prism', {glow: 9, hue: 0.6}));
    return e;
 }
 
@@ -518,128 +538,131 @@ function handle(top, mats) {
    const [gem, fit, wrap] = mats;
    const e = [];
    if (gem === 'spike') {
-      e.push(...crystal([8, -3.9, Z], 1.3, 0.4, 1.3, 0, 'spike', {ends: [-1], point: 1.3}));
-      e.push(C([8, -3.0, Z], [1.6, 1.6, 1.6], 'glow', {r: ['z', 45], glow: 15}));
+      e.push(...crystal([8, -3.9, Z], 1.3, 0.4, 1.8, 0, 'spike', {ends: [-1], point: 1.3}));
+      e.push(C([8, -3.0, Z], [1.6, 1.6, 2.2], 'glow', {r: ['z', 45], glow: 15}));
    } else {
-      e.push(C([8, -3.5, Z], [1.7, 1.7, 1.7], 'gem', {r: ['z', 45], glow: 14}));
+      e.push(C([8, -3.5, Z], [1.7, 1.7, 2.3], 'gem', {r: ['z', 45], glow: 14}));
    }
 
-   e.push(C([8, -2.2, Z], [2.5, 1.0, 2.5], fit));
-   e.push(C([8, (top - 1.7) / 2, Z], [1.6, top + 1.7, 1.6], wrap));
-   e.push(C([8, 4.2, Z], [2.1, 0.7, 2.1], fit));
-   e.push(C([8, top - 4.6, Z], [2.1, 0.7, 2.1], fit));
+   e.push(C([8, -2.2, Z], [2.8, 1.0, 2.8], fit));
+   e.push(C([8, (top - 1.7) / 2, Z], [1.9, top + 1.7, 1.9], wrap));
+   e.push(C([8, 4.2, Z], [2.4, 0.7, 2.4], fit));
+   e.push(C([8, top - 4.6, Z], [2.4, 0.7, 2.4], fit));
    return e;
 }
 
 function rainbowPickaxe() {
    const e = handle(15.2, ['gem', 'plat', 'wrap']);
-   // head: white-gold socket with a gem, thick crystal arms curving down to points
-   e.push(C([8, 15.6, Z], [2.6, 1.0, 2.6], 'plat'));
-   e.push(C([8, 17.8, Z], [4.0, 3.6, 2.8], 'plat'));                  // 16..19.6
-   e.push(C([8, 17.8, Z], [1.9, 1.9, 3.1], 'gem', {r: ['z', 45], glow: 15}));
-   e.push(C([8, 19.95, Z], [3.0, 0.7, 2.2], 'plat'));
+   // head: white-gold socket with a gem, thick crystal arms (a raised band along each) curving down to points
+   e.push(C([8, 15.6, Z], [3.0, 1.0, 3.0], 'plat'));
+   e.push(C([8, 17.8, Z], [4.0, 3.6, 3.6], 'plat'));                  // 16..19.6
+   e.push(C([8, 17.8, Z], [1.9, 1.9, 4.2], 'gem', {r: ['z', 45], glow: 15}));
+   e.push(C([8, 19.95, Z], [3.0, 0.7, 3.0], 'plat'));
    const side = [
-      B([10.0, 16.5, 7.05], [13.8, 19.1, 8.95], 'prism'),
-      arm(13.5, 16.55, 17.0, 19.05, 7.15, 8.85, -22.5, [13.5, 17.8, Z], 'prism'),
-      ...crystal([17.3, 15.6, Z], 2.2, 1.6, 1.6, -135, 'prism', {ends: [1]}),
-      B([10.0, 16.15, 7.6], [13.6, 16.5, 8.4], 'edge', g(13)),
+      B([10.0, 16.5, 6.6], [13.8, 19.1, 9.4], 'prism'),
+      B([10.0, 17.2, 6.2], [13.6, 18.4, 9.8], 'prism', {hue: 0.05}),
+      arm(13.5, 16.55, 17.0, 19.05, 6.7, 9.3, -22.5, [13.5, 17.8, Z], 'prism'),
+      arm(13.5, 17.25, 16.8, 18.35, 6.3, 9.7, -22.5, [13.5, 17.8, Z], 'prism', {hue: 0.05}),
+      ...crystal([17.3, 15.6, Z], 2.2, 1.6, 2.4, -135, 'prism', {ends: [1]}),
+      B([10.0, 16.15, 7.25], [13.6, 16.5, 8.75], 'edge', g(13)),
    ];
    e.push(...side, ...mirror(side));
    // a crystal floating over the head
-   e.push(...crystal([8, 22.6, Z], 1.5, 1.6, 1.3, 0, 'prism', {glow: 9, hue: 0.4}));
+   e.push(...crystal([8, 22.6, Z], 1.5, 1.6, 1.5, 0, 'prism', {glow: 9, hue: 0.4}));
    return e;
 }
 
-/** The axe head (both sets): a socket on the handle, a broad blade on the left flaring into a crescent edge. */
+/** The axe head (both sets): a socket on the handle, a broad blade on the left thinning out to a crescent edge. */
 function axeHead(R) {
    const body = R ? 'prism' : 'neth', fit = R ? 'plat' : 'neth', horn = R ? 'prism' : 'spike';
    const e = handle(14.0, R ? ['gem', 'plat', 'wrap'] : ['spike', 'plate', 'wrap']);
-   e.push(C([8, 17.0, Z], [3.0, 6.4, 2.6], fit));                     // socket 13.8..20.2
-   e.push(B([1.6, 12.2, 7.35], [6.6, 21.8, 8.65], body));              // blade
-   e.push(B([-0.4, 13.0, 7.5], [1.7, 21.0, 8.5], body, {hue: 0.1}));   // crescent
+   e.push(C([8, 17.0, Z], [3.0, 6.4, 3.6], fit));                     // socket 13.8..20.2
+   e.push(B([4.6, 12.2, 6.6], [6.6, 21.8, 9.4], body));                // blade, thick by the socket
+   e.push(B([1.6, 12.2, 6.9], [4.6, 21.8, 9.1], body));                // blade
+   e.push(B([-0.4, 13.0, 7.2], [1.7, 21.0, 8.8], body, {hue: 0.1}));   // crescent
    // horns flaring up and down from the crescent (their outer ends rise / drop)
-   e.push(arm(-2.2, 20.0, 2.6, 22.2, 7.5, 8.5, -22.5, [2.6, 21.1, Z], horn, {hue: 0.1, tip: [-1.85, 22.95, Z]}));
-   e.push(arm(-2.2, 11.8, 2.6, 14.0, 7.5, 8.5, 22.5, [2.6, 12.9, Z], horn, {hue: 0.1, tip: [-1.85, 11.05, Z]}));
-   e.push(B([-1.0, 13.3, 7.72], [-0.35, 20.7, 8.28], R ? 'edge' : 'glow', g(15)));
+   e.push(arm(-2.2, 20.0, 2.6, 22.2, 7.3, 8.7, -22.5, [2.6, 21.1, Z], horn, {hue: 0.1, tip: [-1.85, 22.95, Z]}));
+   e.push(arm(-2.2, 11.8, 2.6, 14.0, 7.3, 8.7, 22.5, [2.6, 12.9, Z], horn, {hue: 0.1, tip: [-1.85, 11.05, Z]}));
+   e.push(B([-1.0, 13.3, 7.55], [-0.35, 20.7, 8.45], R ? 'edge' : 'glow', g(15)));
    return e;
 }
 
 function rainbowAxe() {
    const e = axeHead(true);
-   e.push(C([8, 20.6, Z], [2.2, 0.8, 2.2], 'plat'));
-   e.push(C([3.9, 17.0, Z], [2.2, 2.2, 1.6], 'gem', {r: ['z', 45], glow: 15}));
+   e.push(C([8, 20.6, Z], [2.6, 0.8, 3.0], 'plat'));
+   e.push(C([3.9, 17.0, Z], [2.2, 2.2, 3.4], 'gem', {r: ['z', 45], glow: 15}));
    // the back spike: a crystal pointing right
-   e.push(...crystal([10.8, 17.0, Z], 1.6, 2.2, 1.4, -90, 'prism', {ends: [1]}));
+   e.push(...crystal([10.8, 17.0, Z], 1.6, 2.2, 2.4, -90, 'prism', {ends: [1]}));
    // a crystal floating over the head
-   e.push(...crystal([8, 22.9, Z], 1.2, 1.4, 1.1, 0, 'prism', {glow: 9, hue: 0.5}));
+   e.push(...crystal([8, 22.9, Z], 1.2, 1.4, 1.2, 0, 'prism', {glow: 9, hue: 0.5}));
    return e;
 }
 
 function vortexSword() {
    const e = [];
-   e.push(...crystal([8, -3.9, Z], 1.3, 0.4, 1.3, 0, 'spike', {ends: [-1], point: 1.3}));
-   e.push(C([8, -3.0, Z], [1.6, 1.6, 1.6], 'glow', {r: ['z', 45], glow: 15}));
-   e.push(C([8, -1.9, Z], [2.6, 1.0, 2.6], 'plate'));
-   e.push(C([8, 1.1, Z], [1.6, 5.0, 1.6], 'wrap'));                   // grip y -1.4..3.6
-   e.push(C([8, 4.0, Z], [2.4, 0.9, 2.4], 'plate'));
+   e.push(...crystal([8, -3.9, Z], 1.3, 0.4, 1.8, 0, 'spike', {ends: [-1], point: 1.3}));
+   e.push(C([8, -3.0, Z], [1.6, 1.6, 2.2], 'glow', {r: ['z', 45], glow: 15}));
+   e.push(C([8, -1.9, Z], [2.8, 1.0, 2.8], 'plate'));
+   e.push(C([8, 1.1, Z], [1.9, 5.0, 1.9], 'wrap'));                   // grip y -1.4..3.6
+   e.push(C([8, 4.0, Z], [2.7, 0.9, 2.7], 'plate'));
    // guard: a heavy block, the vortex eye, wings sweeping up into spikes with glowing undersides
-   e.push(C([8, 5.5, Z], [4.6, 2.3, 2.4], 'neth'));                   // 4.35..6.65
-   e.push(C([8, 5.5, Z], [2.5, 2.5, 2.7], 'swirl', {glow: 15, R: 1.7}));
-   e.push(C([8, 5.5, Z], [2.5, 2.5, 2.66], 'swirl', {r: ['z', 45], glow: 15, R: 1.7}));
-   const wing = [arm(1.9, 4.75, 6.0, 6.25, 7.35, 8.65, -22.5, [6.0, 5.5, Z], 'neth'),
-      ...crystal([2.1, 7.4, Z], 1.4, 1.6, 1.2, 22.5, 'spike', {ends: [1], point: 1.15}),
-      arm(2.4, 4.45, 6.0, 4.8, 7.65, 8.35, -22.5, [6.0, 5.5, Z], 'glow', g(15))];
+   e.push(C([8, 5.5, Z], [4.6, 2.3, 3.4], 'neth'));                   // 4.35..6.65
+   e.push(C([8, 5.5, Z], [2.5, 2.5, 3.8], 'swirl', {glow: 15, R: 1.7}));
+   e.push(C([8, 5.5, Z], [2.5, 2.5, 3.76], 'swirl', {r: ['z', 45], glow: 15, R: 1.7}));
+   const wing = [arm(1.9, 4.75, 6.0, 6.25, 6.9, 9.1, -22.5, [6.0, 5.5, Z], 'neth'),
+      ...crystal([2.1, 7.4, Z], 1.4, 1.6, 2.0, 22.5, 'spike', {ends: [1], point: 1.15}),
+      arm(2.4, 4.45, 6.0, 4.8, 7.3, 8.7, -22.5, [6.0, 5.5, Z], 'glow', g(15))];
    e.push(...wing, ...mirror(wing));
-   // blade: broad, stepping in to a point, a void fuller and burning edges
-   e.push(C([8, 11.3, Z], [4.6, 9.4, 1.0], 'neth'));                  // 6.6..16
-   e.push(C([8, 18.3, Z], [3.8, 4.6, 1.0], 'neth'));                  // 16..20.6
-   e.push(C([8, 21.6, Z], [3.0, 2.0, 1.0], 'neth'));                  // 20.6..22.6
-   e.push(C([8, 22.6, Z], [2.12, 2.12, 0.98], 'spike', {r: ['z', 45], tip: [8, 24.1, Z]}));
-   e.push(C([8, 14.4, Z], [0.9, 14.8, 1.18], 'glow', g(15)));        // 7..21.8
-   const edge = [B([5.45, 7.2, 7.72], [5.75, 15.8, 8.28], 'glow', g(15)), B([5.85, 16.2, 7.72], [6.15, 20.4, 8.28], 'glow', g(15))];
+   // blade: dark slabs stepping in to a point, a void fuller standing out of both faces, burning edges
+   e.push(...blade([[6.6, 16, 4.6], [16, 20.6, 3.8], [20.6, 22.6, 3.0]], 0.8, 1.6, 2.4, 'neth', 'spike'));
+   e.push(C([8, 14.4, Z], [0.9, 14.8, 2.8], 'glow', g(15)));         // 7..21.8
+   const edge = [B([5.45, 7.2, 7.5], [5.75, 15.8, 8.5], 'glow', g(15)), B([5.85, 16.2, 7.5], [6.15, 20.4, 8.5], 'glow', g(15))];
    e.push(...edge, ...mirror(edge));
    // jagged teeth near the guard
-   const teeth = [C([5.6, 8.4, Z], [1.3, 1.3, 0.85], 'spike', {r: ['z', 45], tip: [4.7, 8.4, Z]}),
-      C([5.7, 11.4, Z], [1.0, 1.0, 0.85], 'spike', {r: ['z', 45], tip: [5.0, 11.4, Z]})];
+   const teeth = [C([5.6, 8.4, Z], [1.3, 1.3, 1.3], 'spike', {r: ['z', 45], tip: [4.7, 8.4, Z]}),
+      C([5.7, 11.4, Z], [1.0, 1.0, 1.3], 'spike', {r: ['z', 45], tip: [5.0, 11.4, Z]})];
    e.push(...teeth, ...mirror(teeth));
-   // void shards orbiting the blade
-   e.push(...crystal([3.0, 18.2, Z], 1.0, 1.9, 0.9, 22.5, 'glow', g(15)));
-   e.push(...crystal([13.0, 13.8, Z], 0.85, 1.5, 0.8, -22.5, 'glow', g(15)));
+   // void shards orbiting the blade, one drifting in front of it
+   e.push(...crystal([3.0, 18.2, Z], 1.0, 1.9, 1.0, 22.5, 'glow', g(15)));
+   e.push(...crystal([13.0, 13.8, Z + 1.2], 0.85, 1.5, 0.85, -22.5, 'glow', g(15)));
    return e;
 }
 
 function vortexPickaxe() {
    const e = handle(15.0, ['spike', 'plate', 'wrap']);
    // head: a dark block with the vortex eye
-   e.push(C([8, 15.4, Z], [2.6, 1.0, 2.6], 'plate'));
-   e.push(C([8, 17.9, Z], [4.2, 4.0, 2.8], 'neth'));                  // 15.9..19.9
-   e.push(C([8, 17.9, Z], [2.4, 2.4, 3.1], 'swirl', {glow: 15, R: 1.65}));
-   e.push(C([8, 17.9, Z], [2.4, 2.4, 3.06], 'swirl', {r: ['z', 45], glow: 15, R: 1.65}));
-   // heavy arms bending down into long spikes, glowing underneath
+   e.push(C([8, 15.4, Z], [3.0, 1.0, 3.0], 'plate'));
+   e.push(C([8, 17.9, Z], [4.2, 4.0, 3.8], 'neth'));                  // 15.9..19.9
+   e.push(C([8, 17.9, Z], [2.4, 2.4, 4.2], 'swirl', {glow: 15, R: 1.65}));
+   e.push(C([8, 17.9, Z], [2.4, 2.4, 4.16], 'swirl', {r: ['z', 45], glow: 15, R: 1.65}));
+   // heavy arms (a raised band along each) bending down into long spikes, glowing underneath
    const side = [
-      B([10.1, 16.5, 6.95], [13.9, 19.3, 9.05], 'neth'),
-      arm(13.6, 16.55, 17.2, 19.25, 7.05, 8.95, -22.5, [13.6, 17.9, Z], 'neth'),
-      ...crystal([17.6, 15.3, Z], 2.4, 2.2, 1.8, -135, 'spike', {ends: [1], point: 1.15}),
-      B([10.1, 16.15, 7.55], [13.8, 16.5, 8.45], 'glow', g(15)),
-      arm(13.6, 16.2, 17.0, 16.55, 7.6, 8.4, -22.5, [13.6, 17.9, Z], 'glow', g(15)),
+      B([10.1, 16.5, 6.5], [13.9, 19.3, 9.5], 'neth'),
+      B([10.1, 17.3, 6.1], [13.7, 18.5, 9.9], 'plate'),
+      arm(13.6, 16.55, 17.2, 19.25, 6.6, 9.4, -22.5, [13.6, 17.9, Z], 'neth'),
+      arm(13.6, 17.35, 17.0, 18.45, 6.2, 9.8, -22.5, [13.6, 17.9, Z], 'plate'),
+      ...crystal([17.6, 15.3, Z], 2.4, 2.2, 2.6, -135, 'spike', {ends: [1], point: 1.15}),
+      B([10.1, 16.15, 7.1], [13.8, 16.5, 8.9], 'glow', g(15)),
+      arm(13.6, 16.2, 17.0, 16.55, 7.2, 8.8, -22.5, [13.6, 17.9, Z], 'glow', g(15)),
    ];
    e.push(...side, ...mirror(side));
    // a crown of spikes on top
-   e.push(...crystal([8, 20.9, Z], 1.5, 1.4, 1.5, 0, 'spike', {ends: [1], point: 1.2}));
-   e.push(...crystal([5.7, 20.3, Z], 1.0, 1.0, 1.1, 22.5, 'spike', {ends: [1], point: 1.2}));
-   e.push(...crystal([10.3, 20.3, Z], 1.0, 1.0, 1.1, -22.5, 'spike', {ends: [1], point: 1.2}));
+   e.push(...crystal([8, 20.9, Z], 1.5, 1.4, 2.2, 0, 'spike', {ends: [1], point: 1.2}));
+   e.push(...crystal([5.7, 20.3, Z], 1.0, 1.0, 1.6, 22.5, 'spike', {ends: [1], point: 1.2}));
+   e.push(...crystal([10.3, 20.3, Z], 1.0, 1.0, 1.6, -22.5, 'spike', {ends: [1], point: 1.2}));
    return e;
 }
 
 function vortexAxe() {
    const e = axeHead(false);
-   e.push(...crystal([8, 21.0, Z], 1.6, 1.2, 1.6, 0, 'spike', {ends: [1], point: 1.2}));
-   e.push(C([3.9, 17.0, Z], [2.5, 2.5, 1.7], 'swirl', {glow: 15, R: 1.7}));
-   e.push(C([3.9, 17.0, Z], [2.5, 2.5, 1.66], 'swirl', {r: ['z', 45], glow: 15, R: 1.7}));
+   e.push(...crystal([8, 21.0, Z], 1.6, 1.2, 2.4, 0, 'spike', {ends: [1], point: 1.2}));
+   e.push(C([3.9, 17.0, Z], [2.5, 2.5, 3.4], 'swirl', {glow: 15, R: 1.7}));
+   e.push(C([3.9, 17.0, Z], [2.5, 2.5, 3.36], 'swirl', {r: ['z', 45], glow: 15, R: 1.7}));
    // back spike
-   e.push(...crystal([10.9, 17.0, Z], 1.8, 2.4, 1.6, -90, 'spike', {ends: [1], point: 1.2}));
+   e.push(...crystal([10.9, 17.0, Z], 1.8, 2.4, 2.6, -90, 'spike', {ends: [1], point: 1.2}));
    return e;
 }
+
 
 // Armour icons: the piece in 3D, front towards the viewer (+z), seen from above and to the side.
 
@@ -1340,5 +1363,11 @@ if (require.main === module) {
    if (process.argv[3]) {
       require('./SetPreview.js').preview(built, process.argv[3]);
       console.log('preview: ' + process.argv[3]);
+   }
+
+   if (process.argv[4]) {
+      // the tools close up, edge-on included; a fifth argument (an older pack root) adds its tools edge-on for comparison
+      require('./SetPreview.js').toolSheet(built, process.argv[4], process.argv[5]);
+      console.log('tool sheet: ' + process.argv[4]);
    }
 }

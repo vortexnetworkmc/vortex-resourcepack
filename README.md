@@ -96,7 +96,9 @@ boots, sword, pickaxe and axe each):
 - The models `vortex:item/set/<set>_<piece>` are real 3D models: cuboids, some turned 22.5 or 45 degrees, with glowing
   parts (`light_emission`). Rainbow is prismatic crystal with white-gold fittings, gem inlays, a wrapped grip and floating
   shards. Vortex is dark netherite with burning void edges and fullers, spikes and a swirling vortex eye. The armour icons
-  are small 3D pieces seen from three-quarters. The tools are built upright; their hand transforms are the vanilla
+  are small 3D pieces seen from three-quarters. The tools have a stepped cross-section (an outer slab, an inset inner
+  slab about twice as deep, a core / fuller deeper still; edges thinner, gems and the vortex eye proud of it all) so
+  they read as solid from the side. The tools are built upright; their hand transforms are the vanilla
   handheld ones with that turn folded in, and the inventory / item frame scale is fitted to the slot.
 - Each model has one texture (its faces packed at 2 px per model unit, all frames stacked), animated by its
   `.png.mcmeta` (interpolated). Rainbow's colours flow along the piece with a shimmer sweep (20 frames x 5 ticks); Vortex
@@ -105,7 +107,8 @@ boots, sword, pickaxe and axe each):
   humanoid_leggings layers, 64x32 textures under `textures/entity/equipment/`). Rainbow: crystal plates running through
   the spectrum from helm to boots, white-gold trim, gems in the opposite colour. Vortex: dark netherite plates, a burning
   T visor, a void core on the chest, runes and glowing seams.
-- `tools/SetPackGen.js` builds all of it and reads no vanilla art: `node tools/SetPackGen.js . [preview.png]` (it merges
+- `tools/SetPackGen.js` builds all of it and reads no vanilla art: `node tools/SetPackGen.js . [preview.png [tools.png [older pack root]]]` (it merges
   its cases into the netherite item definitions and keeps every other case). `tools/SetPreview.js` renders the preview
   sheet: inventory icons, three-quarter views, the worn sets on a player holding the tools through the third-person
-  transforms, first person and the hotbar.
+  transforms, first person and the hotbar; tools.png shows the tools close up, edge-on included, next to an older
+  pack's tools edge-on when one is given. The first, thinner tools are the local tag `sets-thin-tools`.
