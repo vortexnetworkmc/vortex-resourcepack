@@ -1,0 +1,190 @@
+{
+  "boss.star_eater.intro": {
+    "subtitle": "subtitles.vortex.boss.star_eater.intro",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/intro",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.stage2": {
+    "subtitle": "subtitles.vortex.boss.star_eater.stage2",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/stage2",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.stage3": {
+    "subtitle": "subtitles.vortex.boss.star_eater.stage3",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/stage3",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.supercharge_start": {
+    "subtitle": "subtitles.vortex.boss.star_eater.supercharge_start",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/supercharge_start1",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/supercharge_start2",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/supercharge_start3",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.supercharge_broken": {
+    "subtitle": "subtitles.vortex.boss.star_eater.supercharge_broken",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/supercharge_broken",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.blinding_pulse": {
+    "subtitle": "subtitles.vortex.boss.star_eater.blinding_pulse",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/blinding_pulse",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.goon_call": {
+    "subtitle": "subtitles.vortex.boss.star_eater.goon_call",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/goon_call",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.eclipse_shield": {
+    "subtitle": "subtitles.vortex.boss.star_eater.eclipse_shield",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/eclipse_shield",
+        "stream": true
+      }
+    ]
+  },
+  "boss.star_eater.echoes": {
+    "subtitle": "subtitles.vortex.boss.star_eater.echoes",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/echoes",
+        "stream": true
+      }
+    ]
+  },
+  "boss.star_eater.rage": {
+    "subtitle": "subtitles.vortex.boss.star_eater.rage",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/rage1",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/rage2",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/rage3",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/rage4",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.rainbow_form": {
+    "subtitle": "subtitles.vortex.boss.star_eater.rainbow_form",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/rainbow_form",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.enrage_low": {
+    "subtitle": "subtitles.vortex.boss.star_eater.enrage_low",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/enrage_low",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.taunt_kill": {
+    "subtitle": "subtitles.vortex.boss.star_eater.taunt_kill",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/taunt_kill",
+        "stream": true
+      }
+    ]
+  },
+  "boss.star_eater.death": {
+    "subtitle": "subtitles.vortex.boss.star_eater.death",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/death",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.grunt": {
+    "subtitle": "subtitles.vortex.boss.star_eater.grunt",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/grunt1",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/grunt2",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/grunt3",
+        "stream": false
+      }
+    ]
+  },
+  "boss.star_eater.hurt": {
+    "subtitle": "subtitles.vortex.boss.star_eater.hurt",
+    "sounds": [
+      {
+        "name": "vortex:boss/star_eater/hurt1",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/hurt2",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/hurt3",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/hurt4",
+        "stream": false
+      },
+      {
+        "name": "vortex:boss/star_eater/hurt5",
+        "stream": false
+      }
+    ]
+  }
+}

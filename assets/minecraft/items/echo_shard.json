@@ -10,6 +10,13 @@
           "type": "minecraft:model",
           "model": "vortex:item/ore/voidstone"
         }
+      },
+      {
+        "when": "vortex:shard/vortex",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/vortex_shard"
+        }
       }
     ],
     "fallback": {

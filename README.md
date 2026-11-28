@@ -119,8 +119,24 @@ boots, sword, pickaxe and axe each):
   humanoid_leggings layers, 64x32 textures under `textures/entity/equipment/`). Rainbow: crystal plates running through
   the spectrum from helm to boots, white-gold trim, gems in the opposite colour. Vortex: dark netherite plates, a burning
   T visor, a void core on the chest, runes and glowing seams.
-- `tools/SetPackGen.js` builds all of it and reads no vanilla art: `node tools/SetPackGen.js . [preview.png [tools.png [older pack root]]]` (it merges
-  its cases into the netherite item definitions and keeps every other case). `tools/SetPreview.js` renders the preview
-  sheet: inventory icons, three-quarter views, the worn sets on a player holding the tools through the third-person
-  transforms, first person and the hotbar; tools.png shows the tools close up, edge-on included, next to an older
-  pack's tools edge-on when one is given. The first, thinner tools are the local tag `sets-thin-tools`.
+- The shards (the gear module's `vortex:shard/rainbow` on PRISMARINE_SHARD, `vortex:shard/vortex` on ECHO_SHARD) are 3D
+  crystal clusters too (`vortex:item/set/<set>_shard`, cases merged into `prismarine_shard.json` / `echo_shard.json`):
+  Rainbow a prismatic cluster with a glowing spine, a heart gem and floating shards; Vortex a dark cracked crystal with a
+  burning core, the vortex eye and glowing spikes. Their glowing parts are full-bright, both animate like their sets.
+- `tools/SetPackGen.js` builds all of it and reads no vanilla art: `node tools/SetPackGen.js . [preview.png [tools.png
+  [older pack root]]] [--shards=shards.png]` (it merges its cases into the item definitions and keeps every other case).
+  `tools/SetPreview.js` renders the preview sheets: inventory icons, three-quarter views, the worn sets on a player holding
+  the tools through the third-person transforms, first person and the hotbar; tools.png shows the tools close up,
+  edge-on included, next to an older pack's tools edge-on when one is given; shards.png the shards. The first, thinner
+  tools are the local tag `sets-thin-tools`.
+
+The Star Eater's voice and sound effects (raids 1.2.1: BossVoice plays `vortex:boss.star_eater.<id>`):
+
+- `assets/vortex/sounds.json` holds 16 events (intro, stage2, stage3, supercharge_start, supercharge_broken,
+  blinding_pulse, goon_call, eclipse_shield, echoes, rage, rainbow_form, enrage_low, taunt_kill, death, grunt, hurt), each
+  with a subtitle in `assets/vortex/lang/en_us.json`; the files are `assets/vortex/sounds/boss/star_eater/*.ogg`, OGG
+  Vorbis, mono (positional), 44.1 kHz. Recordings with several takes of a line (supercharge_start 3, rage 4) and the three
+  grunts are variants of one event (the game picks one); hurt has the five bone hits. Clips over 6 s stream.
+- `tools/BossSoundGen.js` makes them from the owner's recordings: `node tools/BossSoundGen.js <folder with the recordings>
+  . [copy folder]` (cut, mono, leading / trailing silence trimmed with laughs and sighs inside a line kept, a gentle
+  compressor on the voice, two-pass loudnorm to -16 LUFS voice / -20 LUFS bone hits, Vorbis quality 5).

@@ -10,6 +10,13 @@
           "type": "minecraft:model",
           "model": "vortex:item/ore/sapphire"
         }
+      },
+      {
+        "when": "vortex:shard/rainbow",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/rainbow_shard"
+        }
       }
     ],
     "fallback": {

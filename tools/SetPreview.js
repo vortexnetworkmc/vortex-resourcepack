@@ -734,4 +734,95 @@ function toolSheet(built, out, beforeRoot) {
    fs.writeFileSync(out, img.png());
 }
 
-module.exports = {preview, toolSheet, loadModel, itemQuads, playerQuads, displayM, MODEL, Target, draw, blit, Image, LIGHT_GUI, LIGHT_WORLD, frameOrtho, lookAt};
+// ---- the shards' sheet: inventory icon through a cycle, three-quarter views, GUI scale 2 / 3, in hand, first person, dropped
+
+function shardSheet(built, out) {
+   const PAD = 24, W = 1500, PANEL = 430;
+   const img = new Image(W, 70 + 2 * PANEL, [12, 11, 18]);
+   img.rainbowText('RAINBOW', PAD, 20, 4, 0);
+   let tx = img.text(' AND ', PAD + 7 * 24, 20, 4, [235, 230, 245]);
+   tx = img.text('VORTEX', tx, 20, 4, [176, 110, 255]);
+   img.text(' SHARDS - 3D, GLOWING (LIGHT EMISSION), ANIMATED', tx, 28, 2, [170, 165, 190]);
+   const sets = [
+      {key: 'rainbow', name: 'RAINBOW SHARD (PRISMARINE SHARD, VORTEX:SHARD/RAINBOW)', base: [22, 20, 32], card: [32, 29, 46], accent: [255, 214, 255]},
+      {key: 'vortex', name: 'VORTEX SHARD (ECHO SHARD, VORTEX:SHARD/VORTEX)', base: [14, 10, 20], card: [22, 17, 30], accent: [150, 70, 255]},
+   ];
+   sets.forEach((st, si) => {
+      const m = built.models[st.key + '_shard'], y0 = 70 + si * PANEL;
+      img.fill(0, y0, W, PANEL - 8, st.base);
+      if (st.key === 'rainbow') {
+         img.rainbowText(st.name, PAD, y0 + 12, 2, 0.1);
+      } else {
+         img.text(st.name, PAD, y0 + 12, 2, [190, 130, 255]);
+      }
+
+      const y = y0 + 44, T0 = 160, N = m.tex.N;
+      // the inventory icon across one cycle
+      img.text('INVENTORY ICON, ONE CYCLE', PAD, y - 10, 1, [150, 145, 170]);
+      for (let k = 0; k < 4; k++) {
+         const x = PAD + k * (T0 + 8);
+         img.card(x, y, T0, T0, st.card, st.accent, 0.22);
+         slot(img, x + 14, y + 14, T0 - 28);
+         const T = new Target(T0, T0, 3);
+         draw(T, itemQuads(m, M4.chain(displayM(m.display.gui, false), MODEL), Math.round(k * N / 4)), {view: M4.id(), scale: T0 - 34, cx: T0 / 2, cy: T0 / 2, light: LIGHT_GUI});
+         blit(img, T, x, y);
+      }
+
+      // three-quarter views
+      const qx = PAD + 4 * (T0 + 8) + 16;
+      img.text('THREE-QUARTER VIEWS', qx, y - 10, 1, [150, 145, 170]);
+      [M4.chain(M4.Rx(16), M4.Ry(40)), M4.chain(M4.Rx(-12), M4.Ry(-130))].forEach((rot, k) => {
+         const x = qx + k * (T0 + 8);
+         img.card(x, y, T0, T0, st.card, st.accent, 0.3);
+         const q = itemQuads(m, M4.chain(rot, MODEL), 3 + k * 5);
+         const T = new Target(T0, T0, 3);
+         draw(T, q, frameOrtho(q, M4.id(), T0, T0, 14, LIGHT_WORLD));
+         blit(img, T, x, y);
+      });
+
+      // held in third person and first person, and dropped
+      const hx = qx + 2 * (T0 + 8) + 16, hw = 190, hh = T0 * 2 + 8;
+      img.text('HELD', hx, y - 10, 1, [150, 145, 170]);
+      img.card(hx, y, hw, hh, st.card, st.accent, 0.3);
+      const Tp = new Target(hw, hh, 2), qp = playerQuads(built.worn[st.key], {right: m}, 2);
+      draw(Tp, qp, frameOrtho(qp, lookAt([-3.4, 1.7, 3.2], [0, 1.0, 0.2]), hw, hh - 10, 10, LIGHT_WORLD));
+      blit(img, Tp, hx, y);
+      const fx = hx + hw + 8, fw = W - PAD - fx, fh = T0;
+      img.text('FIRST PERSON (FOV 70) / DROPPED', fx, y - 10, 1, [150, 145, 170]);
+      for (let yy = 0; yy < fh; yy++) {
+         img.fill(fx, y + yy, fw, 1, st.key === 'rainbow' ? [110 - 30 * yy / fh, 150 - 40 * yy / fh, 200 - 30 * yy / fh] : [36, 24, 54]);
+      }
+
+      const Tf = new Target(fw, fh, 2);
+      draw(Tf, itemQuads(m, M4.chain(M4.T(0.56, -0.52, -0.72), displayM(m.display.firstperson_righthand, false), MODEL), 2),
+         {view: M4.id(), persp: true, f: (fh / 2) / Math.tan(35 * Math.PI / 180), cx: fw / 2, cy: fh / 2, light: LIGHT_WORLD});
+      blit(img, Tf, fx, y);
+      // dropped: the ground transform, a block below it, seen from a player's eye height
+      const dy = y + fh + 8, dh = T0;
+      img.fill(fx, dy, fw, dh, [20, 18, 26]);
+      const Td = new Target(fw, dh, 2);
+      const dq = itemQuads(m, M4.chain(M4.T(0, 0.25, 0), displayM(m.display.ground, false), MODEL), 6);
+      draw(Td, dq, {view: lookAt([1.1, 0.9, 1.4], [0, 0.25, 0]), persp: true, f: (dh / 2) / Math.tan(20 * Math.PI / 180), cx: fw / 2, cy: dh / 2,
+         light: LIGHT_WORLD});
+      blit(img, Td, fx, dy);
+
+      // GUI scale 2 and 3 next to a plain slot row
+      const gy = y + T0 + 28;
+      [2, 3].forEach((sc, k) => {
+         const sz = 20 * sc, x = PAD + k * (5 * 20 * 2 + 40);
+         img.text('GUI SCALE ' + sc, x, gy - 10, 1, [150, 145, 170]);
+         for (let i = 0; i < 3; i++) {
+            img.fill(x + i * sz, gy, sz, sz, [70, 70, 76]);
+            img.fill(x + i * sz + sc, gy + sc, sz - 2 * sc, sz - 2 * sc, [40, 40, 46]);
+         }
+
+         const T = new Target(16 * sc, 16 * sc, 4);
+         draw(T, itemQuads(m, M4.chain(displayM(m.display.gui, false), MODEL), 2), {view: M4.id(), scale: 16 * sc, cx: 8 * sc, cy: 8 * sc, light: LIGHT_GUI});
+         blit(img, T, x + sz + 2 * sc, gy + 2 * sc);
+      });
+   });
+   fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true});
+   fs.writeFileSync(out, img.png());
+}
+
+module.exports = {preview, toolSheet, shardSheet, loadModel, itemQuads, playerQuads, displayM, MODEL, Target, draw, blit, Image, LIGHT_GUI, LIGHT_WORLD, frameOrtho, lookAt};

@@ -20,10 +20,12 @@
  *   assets/vortex/textures/entity/equipment/humanoid/<set>.png and humanoid_leggings/<set>.png   64x32
  *   assets/minecraft/items/netherite_<piece>.json           select on custom_model_data (cases already there are kept),
  *                                                           falling back to the vanilla definition (armour: its trims)
+ *   the sets' shards: vortex:item/set/<set>_shard, the cases vortex:shard/rainbow on prismarine_shard.json and
+ *   vortex:shard/vortex on echo_shard.json (their other cases kept)
  * and, with a second argument, a preview sheet (every model from three angles, the worn sets on a player holding the
  * tools with the pack's third-person transforms, a first-person view, the hotbar at GUI scale 3).
  *
- *     node tools/SetPackGen.js <pack root> [preview.png [tools.png [older pack root]]]
+ *     node tools/SetPackGen.js <pack root> [preview.png [tools.png [older pack root]]] [--shards=shards.png]
  */
 const fs = require('fs');
 const path = require('path');
@@ -664,6 +666,58 @@ function vortexAxe() {
 }
 
 
+// The sets' shards (gear 1.4: the Starfall raid boss drops them, the Dungeon Forge turns them into set pieces): the gear
+// module stamps vortex:shard/rainbow on PRISMARINE_SHARD and vortex:shard/vortex on ECHO_SHARD. A crystal cluster standing
+// up, every crystal as deep as it is wide, a glowing spine through the main crystal, small crystals floating around it.
+
+/** A crystal leaning tilt degrees whose base sits at (bx, by): its centre is half its length up its axis. */
+function grown(bx, by, z, w, len, d, tilt, mat, o) {
+   const a = tilt * Math.PI / 180;
+   return crystal([bx - Math.sin(a) * len / 2, by + Math.cos(a) * len / 2, z], w, len, d, tilt, mat, o);
+}
+
+function rainbowShard() {
+   const e = [];
+   e.push(...crystal([8, 9.4, Z], 3.4, 9.6, 3.4, 0, 'prism', {glow: 9}));            // the main crystal, 4.6..14.2 (+ points)
+   e.push(...crystal([8, 9.4, Z], 1.2, 9.2, 3.9, 0, 'core', {glow: 15}));            // its glowing spine
+   e.push(...grown(7.0, 3.6, Z - 0.4, 2.4, 5.6, 2.4, 22.5, 'prism', {glow: 9, hue: 0.25}));
+   e.push(...grown(9.2, 3.4, Z + 0.5, 2.2, 4.6, 2.2, -22.5, 'prism', {glow: 9, hue: 0.55}));
+   e.push(...grown(8.0, 3.2, Z + 1.6, 1.6, 3.0, 1.6, -45, 'prism', {glow: 9, hue: 0.8, ends: [1]}));
+   e.push(C([8, 9.6, Z], [1.5, 1.5, 4.3], 'gem', {r: ['z', 45], glow: 15}));          // a gem set in the heart
+   e.push(...crystal([3.2, 12.6, Z], 1.0, 1.6, 1.0, 22.5, 'prism', {glow: 12, hue: 0.4}));
+   e.push(...crystal([12.9, 11.2, Z + 0.8], 0.9, 1.4, 0.9, -22.5, 'prism', {glow: 12, hue: 0.7}));
+   e.push(...crystal([11.6, 16.4, Z - 0.6], 0.8, 1.2, 0.8, -22.5, 'prism', {glow: 12, hue: 0.1}));
+   return e;
+}
+
+function vortexShard() {
+   const e = [];
+   e.push(...crystal([8, 9.4, Z], 3.6, 9.6, 3.6, 0, 'neth'));                          // dark crystal with void cracks
+   e.push(...crystal([8, 9.4, Z], 1.2, 9.2, 4.1, 0, 'glow', {glow: 15}));            // the burning core
+   e.push(C([8, 9.4, Z], [2.6, 2.6, 4.5], 'swirl', {glow: 15, R: 1.8}));             // the vortex eye
+   e.push(C([8, 9.4, Z], [2.6, 2.6, 4.46], 'swirl', {r: ['z', 45], glow: 15, R: 1.8}));
+   e.push(...grown(7.0, 3.6, Z - 0.4, 2.4, 5.6, 2.4, 22.5, 'spike', {point: 1.2}));
+   e.push(...grown(9.2, 3.4, Z + 0.5, 2.2, 4.6, 2.2, -22.5, 'spike', {point: 1.2}));
+   e.push(...grown(8.0, 3.2, Z + 1.6, 1.6, 3.0, 1.6, -45, 'spike', {point: 1.2, ends: [1]}));
+   e.push(...crystal([3.4, 12.4, Z], 1.0, 1.8, 1.0, 22.5, 'glow', {glow: 15}));
+   e.push(...crystal([12.7, 11.0, Z + 0.8], 0.9, 1.5, 0.9, -22.5, 'glow', {glow: 15}));
+   return e;
+}
+
+/** A shard: upright in the hand, leaning a little and turned to show its depth in the inventory. */
+function shardDisplay(els) {
+   return {
+      thirdperson_righthand: {rotation: [0, 0, 0], translation: [0, 2.5, 1.5], scale: [0.42, 0.42, 0.42]},
+      thirdperson_lefthand: {rotation: [0, 0, 0], translation: [0, 2.5, 1.5], scale: [0.42, 0.42, 0.42]},
+      firstperson_righthand: {rotation: [0, -90, 20], translation: [0, 3.2, 0], scale: [0.5, 0.5, 0.5]},
+      firstperson_lefthand: {rotation: [0, 90, -20], translation: [0, 3.2, 0], scale: [0.5, 0.5, 0.5]},
+      gui: fit(els, [12, -30, -16], 15.4),
+      ground: {rotation: [0, 0, 0], translation: [0, 2, 0], scale: [0.36, 0.36, 0.36]},
+      fixed: fit(els, [0, 180, 0], 14),
+      head: {rotation: [0, 180, 0], translation: [0, 13, 7], scale: [0.6, 0.6, 0.6]},
+   };
+}
+
 // Armour icons: the piece in 3D, front towards the viewer (+z), seen from above and to the side.
 
 function helmetIcon(set) {
@@ -786,7 +840,7 @@ function shift(el, d) {
 RB.void = () => [26, 20, 44];
 VX.void = () => [10, 6, 16];
 
-const TOOL = 'tool', ARMOUR = 'armour';
+const TOOL = 'tool', ARMOUR = 'armour', SHARD = 'shard';
 const PIECES = [
    {key: 'helmet', kind: ARMOUR, build: helmetIcon},
    {key: 'chestplate', kind: ARMOUR, build: chestIcon},
@@ -795,7 +849,10 @@ const PIECES = [
    {key: 'sword', kind: TOOL, build: {rainbow: rainbowSword, vortex: vortexSword}},
    {key: 'pickaxe', kind: TOOL, build: {rainbow: rainbowPickaxe, vortex: vortexPickaxe}},
    {key: 'axe', kind: TOOL, build: {rainbow: rainbowAxe, vortex: vortexAxe}},
+   {key: 'shard', kind: SHARD, build: {rainbow: rainbowShard, vortex: vortexShard}},
 ];
+/** the shards' vanilla items (the gear module's GearSet.shard) */
+const SHARD_ITEM = {rainbow: 'prismarine_shard', vortex: 'echo_shard'};
 
 // ---- texture layout and painting ---------------------------------------------------------------------------------------
 
@@ -1314,7 +1371,7 @@ function buildAll() {
 
          const lay = layout(els);
          const tex = paint(els, lay, shaders);
-         const display = pc.kind === TOOL ? toolDisplay(els) : armourDisplay(els);
+         const display = pc.kind === TOOL ? toolDisplay(els) : pc.kind === SHARD ? shardDisplay(els) : armourDisplay(els);
          const id = set + '_' + pc.key;
          out.models[id] = {id, set, piece: pc.key, kind: pc.kind, els, lay, tex, display, json: modelJson(id, els, lay, display, 'front')};
       }
@@ -1333,7 +1390,8 @@ function write(built) {
       const sh = SETS[m.set];
       writeJson('assets/vortex/textures/item/set/' + m.id + '.png.mcmeta', {animation: {frametime: sh.frametime, interpolate: true}});
       writeJson('assets/vortex/models/item/set/' + m.id + '.json', m.json);
-      (byItem['netherite_' + m.piece] = byItem['netherite_' + m.piece] || []).push(['vortex:gear/' + m.id, 'vortex:item/set/' + m.id]);
+      const item = m.kind === SHARD ? SHARD_ITEM[m.set] : 'netherite_' + m.piece;
+      (byItem[item] = byItem[item] || []).push([m.kind === SHARD ? 'vortex:shard/' + m.set : 'vortex:gear/' + m.id, 'vortex:item/set/' + m.id]);
    }
 
    for (const [set, w] of Object.entries(built.worn)) {
@@ -1360,12 +1418,18 @@ if (require.main === module) {
       console.log(m.id + ': ' + m.els.length + ' elements, texture ' + m.tex.F + 'x' + m.tex.F + ' x' + m.tex.N + ' frames');
    }
 
-   if (process.argv[3]) {
+   if (process.argv[3] && !process.argv[3].startsWith('--')) {
       require('./SetPreview.js').preview(built, process.argv[3]);
       console.log('preview: ' + process.argv[3]);
    }
 
-   if (process.argv[4]) {
+   const shardArg = process.argv.find(a => a.startsWith('--shards='));
+   if (shardArg) {
+      require('./SetPreview.js').shardSheet(built, shardArg.slice(9));
+      console.log('shard sheet: ' + shardArg.slice(9));
+   }
+
+   if (process.argv[4] && !process.argv[4].startsWith('--')) {
       // the tools close up, edge-on included; a fifth argument (an older pack root) adds its tools edge-on for comparison
       require('./SetPreview.js').toolSheet(built, process.argv[4], process.argv[5]);
       console.log('tool sheet: ' + process.argv[4]);
