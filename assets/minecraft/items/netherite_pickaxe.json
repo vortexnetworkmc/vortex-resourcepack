@@ -52,6 +52,20 @@
           "type": "minecraft:model",
           "model": "vortex:item/gear/pickaxe_7"
         }
+      },
+      {
+        "when": "vortex:gear/rainbow_pickaxe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/rainbow_pickaxe"
+        }
+      },
+      {
+        "when": "vortex:gear/vortex_pickaxe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/vortex_pickaxe"
+        }
       }
     ],
     "fallback": {

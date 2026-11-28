@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "vortex:rainbow"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "vortex:rainbow"
+      }
+    ]
+  }
+}

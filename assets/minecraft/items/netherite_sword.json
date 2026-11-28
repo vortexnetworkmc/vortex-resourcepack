@@ -52,6 +52,20 @@
           "type": "minecraft:model",
           "model": "vortex:item/gear/sword_7"
         }
+      },
+      {
+        "when": "vortex:gear/rainbow_sword",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/rainbow_sword"
+        }
+      },
+      {
+        "when": "vortex:gear/vortex_sword",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/vortex_sword"
+        }
       }
     ],
     "fallback": {

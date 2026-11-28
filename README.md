@@ -86,3 +86,26 @@ How the Dungeon Gear tools look (gear module 1.2: Dungeon Sword, Axe and Pickaxe
   a glowing ridge from zone 5 and sparkles in zone 7. The models `vortex:item/shard/<zone>` are unchanged.
 - `tools/GearPackGen.js` draws them pixel by pixel and reads no vanilla art: `node tools/GearPackGen.js . [preview.png]`
   (it merges its cases into the netherite / amethyst shard item definitions and keeps every other case there).
+
+How the Rainbow and Vortex sets look (gear 1.4: the Starfall raid's best-in-slot sets, helmet, chestplate, leggings,
+boots, sword, pickaxe and axe each):
+
+- Every piece is its NETHERITE_* item with a `custom_model_data` string `vortex:gear/<set>_<piece>` (set `rainbow` /
+  `vortex`). `assets/minecraft/items/netherite_<piece>.json` selects on it next to the Dungeon Gear cases and falls back to
+  vanilla; the armour falls back to the vanilla trim select, so trimmed Dungeon armour keeps its trim icons.
+- The models `vortex:item/set/<set>_<piece>` are real 3D models: cuboids, some turned 22.5 or 45 degrees, with glowing
+  parts (`light_emission`). Rainbow is prismatic crystal with white-gold fittings, gem inlays, a wrapped grip and floating
+  shards. Vortex is dark netherite with burning void edges and fullers, spikes and a swirling vortex eye. The armour icons
+  are small 3D pieces seen from three-quarters. The tools are built upright; their hand transforms are the vanilla
+  handheld ones with that turn folded in, and the inventory / item frame scale is fitted to the slot.
+- Each model has one texture (its faces packed at 2 px per model unit, all frames stacked), animated by its
+  `.png.mcmeta` (interpolated). Rainbow's colours flow along the piece with a shimmer sweep (20 frames x 5 ticks); Vortex
+  pulses and its eye turns (16 frames x 4 ticks).
+- Worn: the armour's equippable asset `vortex:<set>` is `assets/vortex/equipment/<set>.json` (humanoid +
+  humanoid_leggings layers, 64x32 textures under `textures/entity/equipment/`). Rainbow: crystal plates running through
+  the spectrum from helm to boots, white-gold trim, gems in the opposite colour. Vortex: dark netherite plates, a burning
+  T visor, a void core on the chest, runes and glowing seams.
+- `tools/SetPackGen.js` builds all of it and reads no vanilla art: `node tools/SetPackGen.js . [preview.png]` (it merges
+  its cases into the netherite item definitions and keeps every other case). `tools/SetPreview.js` renders the preview
+  sheet: inventory icons, three-quarter views, the worn sets on a player holding the tools through the third-person
+  transforms, first person and the hotbar.

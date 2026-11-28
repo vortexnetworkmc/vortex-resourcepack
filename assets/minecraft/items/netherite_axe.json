@@ -52,6 +52,20 @@
           "type": "minecraft:model",
           "model": "vortex:item/gear/axe_7"
         }
+      },
+      {
+        "when": "vortex:gear/rainbow_axe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/rainbow_axe"
+        }
+      },
+      {
+        "when": "vortex:gear/vortex_axe",
+        "model": {
+          "type": "minecraft:model",
+          "model": "vortex:item/set/vortex_axe"
+        }
       }
     ],
     "fallback": {
